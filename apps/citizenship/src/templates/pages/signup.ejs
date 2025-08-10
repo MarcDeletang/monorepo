@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include("partials/head", { pageTitle: "Sign Up - CitizenshipPro" }) %>
+<body class="bg-gradient-to-br from-blue-50 via-white to-blue-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center mr-3">
+                        <span class="text-white font-bold text-lg">P</span>
+                    </div>
+                    <span class="text-2xl font-bold text-gray-900">CitizenshipPro</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-primary transition-colors">Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-8">
+            <!-- Sign Up Card -->
+            <div class="bg-white rounded-2xl shadow-xl p-8">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user-plus text-white text-2xl"></i>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-900 mb-2">Join CitizenshipPro</h2>
+                    <p class="text-gray-600">Create your account to start your citizenship journey</p>
+                </div>
+
+                <!-- Sign Up Form -->
+                <form class="space-y-6" action="/signup" method="POST">
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="first-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                First Name
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-user text-gray-400"></i>
+                                </div>
+                                <input
+                                    id="first-name"
+                                    name="first_name"
+                                    type="text"
+                                    required
+                                    value=""
+                                    class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="First name"
+                                >
+                            </div>
+                        </div>
+                        <div>
+                            <label for="last-name" class="block text-sm font-medium text-gray-700 mb-2">
+                                Last Name
+                            </label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-user text-gray-400"></i>
+                                </div>
+                                <input
+                                    id="last-name"
+                                    name="last_name"
+                                    type="text"
+                                    required
+                                    value=""
+                                    class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    placeholder="Last name"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                            Email Address
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-envelope text-gray-400"></i>
+                            </div>
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                required
+                                value=""
+                                class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                placeholder="Enter your email"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                            Password
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-gray-400"></i>
+                            </div>
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                required
+                                class="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                placeholder="Create a password"
+                                minlength="8"
+                            >
+                            <button
+                                type="button"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center"
+                                onclick="togglePassword('password')"
+                            >
+                                <i id="eye-icon-password" class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2">
+                            <div id="password-requirements" class="text-xs text-gray-600">
+                                <div class="flex flex-wrap gap-2">
+                                    <span id="length-req" class="flex items-center">
+                                        <i class="fas fa-circle text-gray-300 mr-1 text-xs"></i>
+                                        8+ characters
+                                    </span>
+                                    <span id="uppercase-req" class="flex items-center">
+                                        <i class="fas fa-circle text-gray-300 mr-1 text-xs"></i>
+                                        Uppercase
+                                    </span>
+                                    <span id="lowercase-req" class="flex items-center">
+                                        <i class="fas fa-circle text-gray-300 mr-1 text-xs"></i>
+                                        Lowercase
+                                    </span>
+                                    <span id="number-req" class="flex items-center">
+                                        <i class="fas fa-circle text-gray-300 mr-1 text-xs"></i>
+                                        Number
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-2">
+                            Confirm Password
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-gray-400"></i>
+                            </div>
+                            <input
+                                id="confirm-password"
+                                name="confirm_password"
+                                type="password"
+                                required
+                                class="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                placeholder="Confirm your password"
+                            >
+                            <button
+                                type="button"
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center"
+                                onclick="togglePassword('confirm-password')"
+                            >
+                                <i id="eye-icon-confirm" class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                            </button>
+                        </div>
+                    </div>
+
+
+
+                    <div class="flex items-center">
+                        <input
+                            id="terms"
+                            name="terms"
+                            type="checkbox"
+                            required
+                            class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                        >
+                        <label for="terms" class="ml-2 block text-sm text-gray-700">
+                            I agree to the 
+                            <a href="/terms" target="_blank" class="text-primary hover:text-primary-dark transition-colors">Terms of Service</a>
+                            and 
+                            <a href="/privacy" target="_blank" class="text-primary hover:text-primary-dark transition-colors">Privacy Policy</a>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center">
+                        <input
+                            id="newsletter"
+                            name="newsletter"
+                            type="checkbox"
+                            class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                        >
+                        <label for="newsletter" class="ml-2 block text-sm text-gray-700">
+                            Subscribe to our newsletter for citizenship tips and updates
+                        </label>
+                    </div>
+
+                    <div>
+                        <button
+                            type="submit"
+                            class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-lg font-semibold rounded-lg text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                <i class="fas fa-user-plus text-white text-sm"></i>
+                            </span>
+                            Create Account
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Divider -->
+                <div class="mt-6">
+                    <div class="relative">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-300"></div>
+                        </div>
+                        <div class="relative flex justify-center text-sm">
+                            <span class="px-2 bg-white text-gray-500">Or continue with</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Social Sign Up -->
+                <div class="mt-6 grid grid-cols-2 gap-3">
+                    <a href="/auth/google" class="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-google text-red-500 mr-2"></i>
+                        Google
+                    </a>
+                    <a href="/auth/facebook" class="w-full inline-flex justify-center py-2 px-4 border border-gray-300 rounded-lg shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 transition-colors">
+                        <i class="fab fa-facebook text-blue-600 mr-2"></i>
+                        Facebook
+                    </a>
+                </div>
+
+                <!-- Sign In Link -->
+                <div class="mt-8 text-center">
+                    <p class="text-sm text-gray-600">
+                        Already have an account?
+                        <a href="/signin" class="font-medium text-primary hover:text-primary-dark transition-colors">
+                            Sign in here
+                        </a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Additional Info -->
+            <div class="bg-white rounded-xl p-6 shadow-sm">
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                        <i class="fas fa-shield-alt text-green-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900">Secure & Private</h3>
+                        <p class="text-xs text-gray-600">We don't sell your data to anyone</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                        <i class="fas fa-clock text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900">24/7 Support</h3>
+                        <p class="text-xs text-gray-600">Get help anytime you need it</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+   <%- include("partials/footer") %>
+
+    <script>
+        function togglePassword(inputId) {
+            const passwordInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(inputId === 'password' ? 'eye-icon-password' : 'eye-icon-confirm');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        // Password strength validation
+        function validatePassword(password) {
+            const requirements = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /\d/.test(password)
+            };
+
+            return requirements;
+        }
+
+        // Update password requirements display
+        function updatePasswordRequirements() {
+            const password = document.getElementById('password').value;
+            const requirements = validatePassword(password);
+
+            Object.keys(requirements).forEach(req => {
+                const element = document.getElementById(`${req}-req`);
+                if (element) {
+                    const icon = element.querySelector('i');
+                    if (requirements[req]) {
+                        icon.className = 'fas fa-check-circle text-green-500 mr-1 text-xs';
+                        element.classList.add('text-green-600');
+                        element.classList.remove('text-gray-600');
+                    } else {
+                        icon.className = 'fas fa-circle text-gray-300 mr-1 text-xs';
+                        element.classList.remove('text-green-600');
+                        element.classList.add('text-gray-600');
+                    }
+                }
+            });
+        }
+
+        // Form submission handling
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const firstName = document.getElementById('first-name').value;
+            const lastName = document.getElementById('last-name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const terms = document.getElementById('terms').checked;
+            
+            // Basic validation
+            if (!firstName || !lastName || !email || !password || !confirmPassword) {
+                e.preventDefault();
+                alert('Please fill in all required fields.');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert('Passwords do not match!');
+                return;
+            }
+            
+            if (!terms) {
+                e.preventDefault();
+                alert('Please accept the terms and conditions.');
+                return;
+            }
+
+            // Email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                e.preventDefault();
+                alert('Please enter a valid email address.');
+                return;
+            }
+
+            // Password strength validation
+            const requirements = validatePassword(password);
+            if (!Object.values(requirements).every(req => req)) {
+                e.preventDefault();
+                alert('Password does not meet all requirements.');
+                return;
+            }
+
+            // For demonstration purposes
+            console.log('Sign up attempt:', { firstName, lastName, email, password, terms });
+        });
+
+        // Add event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            const passwordField = document.getElementById('password');
+            if (passwordField && document.getElementById('password-requirements')) {
+                passwordField.addEventListener('input', updatePasswordRequirements);
+            }
+
+            // Auto-focus first name field
+            const firstNameField = document.getElementById('first-name');
+            if (firstNameField && !firstNameField.value) {
+                firstNameField.focus();
+            }
+        });
+    </script>
+</body>
+</html>

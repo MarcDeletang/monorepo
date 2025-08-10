@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include("partials/head", { pageTitle: "Page Not Found - CitizenshipPro" }) %>
+<body class="bg-gradient-to-br from-red-50 via-white to-red-50 min-h-screen">
+    <div class="container mx-auto px-4 py-16">
+        <div class="max-w-4xl mx-auto text-center">
+            <!-- Funny Beaver Section -->
+            <div class="mb-8">
+                <div class="relative inline-block">
+                    <!-- Beaver Image -->
+                    <div class="relative mb-6">
+                        <img 
+                            src="<%= beaverImageUrl || 'https://cdn4.iconfinder.com/data/icons/animal-avatar-9/512/beaver-animal-face-avatar-nature-wild_life-1024.png' %>" 
+                            alt="Friendly Canadian Beaver" 
+                            class="w-48 h-48 mx-auto object-contain"
+                        >
+                        <!-- Construction Hat Overlay -->
+                        <div class="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                            <div class="bg-yellow-400 rounded-full p-2 shadow-lg">
+                                <i class="fas fa-hard-hat text-yellow-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <!-- Speech Bubble -->
+                        <div class="absolute -top-8 -right-8 bg-white rounded-full p-3 shadow-lg border-2 border-gray-300">
+                            <span class="text-lg font-bold text-gray-800">404!</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 404 Text -->
+            <div class="mb-8">
+                <h1 class="text-8xl font-bold text-gray-900 mb-4">404</h1>
+                <h2 class="text-3xl font-semibold text-gray-800 mb-4"><%= customMessage || 'Oops! This page got lost in the wilderness!' %></h2>
+                <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                    <% if (description) { %>
+                        <%= description %>
+                    <% } else { %>
+                        Looks like this page wandered off into the Canadian wilderness.
+                        Our friendly beaver is here to help you find your way back!
+                    <% } %>
+                </p>
+            </div>
+
+            <!-- Funny Canadian-themed messages -->
+            <div class="bg-white rounded-xl p-8 shadow-lg mb-8 max-w-2xl mx-auto">
+                <div class="flex items-center justify-center mb-4">
+                    <i class="fas fa-maple-leaf text-red-500 text-2xl mr-2"></i>
+                    <span class="text-lg font-semibold text-gray-800">Canadian 404 Facts</span>
+                    <i class="fas fa-maple-leaf text-red-500 text-2xl ml-2"></i>
+                </div>
+                <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-600">
+                    <%
+                    const canadianFacts = facts || [
+                        { icon: 'tree', color: 'green-500', text: 'This page is as lost as a moose in a maple syrup factory' },
+                        { icon: 'snowflake', color: 'blue-500', text: '404 degrees Celsius is colder than a Canadian winter' },
+                        { icon: 'mountain', color: 'gray-500', text: 'This page is higher than the Rocky Mountains' },
+                        { icon: 'water', color: 'blue-400', text: '404 lakes in Canada are named "Lost Lake"' }
+                    ];
+                    %>
+                    <% canadianFacts.forEach(fact => { %>
+                    <div class="flex items-center">
+                        <i class="fas fa-<%= fact.icon %> text-<%= fact.color %> mr-2"></i>
+                        <span><%= fact.text %></span>
+                    </div>
+                    <% }); %>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="<%= homeUrl || '/' %>" class="bg-primary text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors flex items-center">
+                    <i class="fas fa-home mr-2"></i>
+                    Go Home
+                </a>
+                <button onclick="history.back()" class="border-2 border-primary text-primary px-8 py-4 rounded-lg text-lg font-semibold hover:bg-primary hover:text-white transition-colors flex items-center">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Go Back
+                </button>
+                <% if (showContactSupport) { %>
+                <a href="<%= supportUrl || '/contact' %>" class="text-gray-700 hover:text-primary transition-colors px-8 py-4 rounded-lg text-lg font-semibold flex items-center">
+                    <i class="fas fa-headset mr-2"></i>
+                    Contact Support
+                </a>
+                <% } %>
+            </div>
+
+            <!-- Footer -->
+            <div class="mt-16 text-center">
+                <div class="flex items-center justify-center mb-4">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center mr-3">
+                        <span class="text-white font-bold text-lg">P</span>
+                    </div>
+                    <span class="text-xl font-bold text-gray-900">CitizenshipPro</span>
+                </div>
+                <p class="text-gray-600">
+                    Your trusted partner in achieving Canadian citizenship
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Maple Leaves Animation -->
+    <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
+        <%
+        const leafPositions = [
+            { top: 'top-10', left: 'left-10', animation: 'animate-bounce', color: 'red-400', size: '2xl', opacity: '50' },
+            { top: 'top-20', left: 'right-20', animation: 'animate-pulse', color: 'red-300', size: 'xl', opacity: '40' },
+            { top: 'bottom-20', left: 'left-20', animation: 'animate-bounce', color: 'red-500', size: 'lg', opacity: '60', delay: '1s' },
+            { top: 'bottom-10', left: 'right-10', animation: 'animate-pulse', color: 'red-400', size: 'xl', opacity: '50', delay: '2s' }
+        ];
+        %>
+        <% leafPositions.forEach(leaf => { %>
+        <div class="absolute <%= leaf.top %> <%= leaf.left %> <%= leaf.animation %>" <% if (leaf.delay) { %>style="animation-delay: <%= leaf.delay %>;"<% } %>>
+            <i class="fas fa-maple-leaf text-<%= leaf.color %> text-<%= leaf.size %> opacity-<%= leaf.opacity %>"></i>
+        </div>
+        <% }); %>
+    </div>
+
+    <% if (includeAnalytics) { %>
+    <script>
+        // Track 404 errors for analytics
+        console.log('404 error tracked:', {
+            url: window.location.href,
+            referrer: document.referrer,
+            timestamp: new Date().toISOString()
+        });
+    </script>
+    <% } %>
+</body>
+</html>

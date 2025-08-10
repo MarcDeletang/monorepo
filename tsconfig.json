@@ -1,0 +1,27 @@
+{
+    "compilerOptions": {
+        "esModuleInterop": true,
+        "experimentalDecorators": true,
+        "forceConsistentCasingInFileNames": true,
+        "emitDecoratorMetadata": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "declaration": true,
+        "declarationMap": true,
+        "resolveJsonModule": true,
+        "moduleResolution": "node",
+        "target": "es2024",
+        "lib": [
+            "es2024",
+            "dom",
+        ],
+        "types": ["node"]
+    },
+    "exclude": [
+        "node_modules",
+        "dist",
+        "build",
+        "coverage",
+    ],
+    "include":["."]
+}

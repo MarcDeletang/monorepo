@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page Not Found - CitizenshipPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E90FF'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-red-50 via-white to-red-50 min-h-screen">
+    <div class="container mx-auto px-4 py-16">
+        <div class="max-w-4xl mx-auto text-center">
+            <!-- Funny Beaver Section -->
+            <div class="mb-8">
+                <div class="relative inline-block">
+                    <!-- Beaver Image -->
+                    <div class="relative mb-6">
+                        <img 
+                            src="https://cdn4.iconfinder.com/data/icons/animal-avatar-9/512/beaver-animal-face-avatar-nature-wild_life-1024.png" 
+                            alt="Friendly Canadian Beaver" 
+                            class="w-48 h-48 mx-auto object-contain"
+                        >
+                        <!-- Construction Hat Overlay -->
+                        <div class="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                            <div class="bg-yellow-400 rounded-full p-2 shadow-lg">
+                                <i class="fas fa-hard-hat text-yellow-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <!-- Speech Bubble -->
+                        <div class="absolute -top-8 -right-8 bg-white rounded-full p-3 shadow-lg border-2 border-gray-300">
+                            <span class="text-lg font-bold text-gray-800">404!</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 404 Text -->
+            <div class="mb-8">
+                <h1 class="text-8xl font-bold text-gray-900 mb-4">404</h1>
+                <h2 class="text-3xl font-semibold text-gray-800 mb-4">Oops! This page got lost in the wilderness!</h2>
+                <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                    Looks like this page wandered off into the Canadian wilderness.
+                    Our friendly beaver is here to help you find your way back!
+                </p>
+            </div>
+
+            <!-- Funny Canadian-themed messages -->
+            <div class="bg-white rounded-xl p-8 shadow-lg mb-8 max-w-2xl mx-auto">
+                <div class="flex items-center justify-center mb-4">
+                    <i class="fas fa-maple-leaf text-red-500 text-2xl mr-2"></i>
+                    <span class="text-lg font-semibold text-gray-800">Canadian 404 Facts</span>
+                    <i class="fas fa-maple-leaf text-red-500 text-2xl ml-2"></i>
+                </div>
+                <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-600">
+                    <div class="flex items-center">
+                        <i class="fas fa-tree text-green-500 mr-2"></i>
+                        <span>This page is as lost as a moose in a maple syrup factory</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-snowflake text-blue-500 mr-2"></i>
+                        <span>404 degrees Celsius is colder than a Canadian winter</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-mountain text-gray-500 mr-2"></i>
+                        <span>This page is higher than the Rocky Mountains</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-water text-blue-400 mr-2"></i>
+                        <span>404 lakes in Canada are named "Lost Lake"</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="/" class="bg-primary text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors flex items-center">
+                    <i class="fas fa-home mr-2"></i>
+                    Go Home
+                </a>
+                <button onclick="history.back()" class="border-2 border-primary text-primary px-8 py-4 rounded-lg text-lg font-semibold hover:bg-primary hover:text-white transition-colors flex items-center">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Go Back
+                </button>
+            </div>
+
+            <!-- Footer -->
+            <div class="mt-16 text-center">
+                <div class="flex items-center justify-center mb-4">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center mr-3">
+                        <span class="text-white font-bold text-lg">P</span>
+                    </div>
+                    <span class="text-xl font-bold text-gray-900">CitizenshipPro</span>
+                </div>
+                <p class="text-gray-600">
+                    Your trusted partner in achieving Canadian citizenship
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Maple Leaves Animation -->
+    <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
+        <div class="absolute top-10 left-10 animate-bounce">
+            <i class="fas fa-maple-leaf text-red-400 text-2xl opacity-50"></i>
+        </div>
+        <div class="absolute top-20 right-20 animate-pulse">
+            <i class="fas fa-maple-leaf text-red-300 text-xl opacity-40"></i>
+        </div>
+        <div class="absolute bottom-20 left-20 animate-bounce" style="animation-delay: 1s;">
+            <i class="fas fa-maple-leaf text-red-500 text-lg opacity-60"></i>
+        </div>
+        <div class="absolute bottom-10 right-10 animate-pulse" style="animation-delay: 2s;">
+            <i class="fas fa-maple-leaf text-red-400 text-xl opacity-50"></i>
+        </div>
+    </div>
+</body>
+</html> 

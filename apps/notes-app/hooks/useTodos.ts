@@ -35,6 +35,13 @@ export class TodoList {
         this._title = title;
     }
 
+    get isCompleted() {
+        if (this.todos.length === 0) {
+            return false;
+        }
+        return this.todos.every((todo) => todo.validated > todo.repeats);
+    }
+
     toJSON() {
         return {
             id: this.id,

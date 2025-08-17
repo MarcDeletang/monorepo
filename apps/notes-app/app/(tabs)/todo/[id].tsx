@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import { ThemedText } from "@/components/ThemedText";
+import { Colors } from "@/constants/Colors";
 import { useTodos } from "@/hooks/useTodos";
 
 // Enable LayoutAnimation on Android
@@ -346,6 +347,16 @@ export default function TodoDetailScreen() {
 					style={styles.todoContent}
 					onPress={() => toggleTodo(item.id)}
 				>
+					<View style={styles.checkboxContainer}>
+						<View
+							style={[
+								styles.checkbox,
+								item.completed && styles.checkboxCompleted,
+							]}
+						>
+							{item.completed && <Text style={styles.checkmark}>✓</Text>}
+						</View>
+					</View>
 					<View style={styles.textContainer}>
 						<View style={styles.textWrapper}>
 							<Text
@@ -401,9 +412,7 @@ export default function TodoDetailScreen() {
 					onPress={() => deleteTodo(item.id)}
 					disabled={false}
 				>
-					<ThemedText style={styles.deleteButtonText}>
-						<Feather name="trash-2" size={24} color="black" />
-					</ThemedText>
+					<Feather name="trash-2" size={20} color="#ff6b6b" />
 				</TouchableOpacity>
 			</Animated.View>
 		);
@@ -441,8 +450,8 @@ export default function TodoDetailScreen() {
 					contentContainerStyle={styles.listContentContainer}
 					removeClippedSubviews={false}
 					getItemLayout={(data, index) => ({
-						length: 60,
-						offset: 60 * index,
+						length: 82, // Updated to match new item height
+						offset: 82 * index,
 						index,
 					})}
 				/>
@@ -494,8 +503,9 @@ const styles = StyleSheet.create({
 	},
 	section: {
 		flex: 1,
-		paddingHorizontal: 20,
+		paddingHorizontal: 0,
 		paddingBottom: 30,
+		paddingTop: 10,
 	},
 	sectionTitle: {
 		fontSize: 18,
@@ -509,17 +519,45 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "space-between",
 		paddingVertical: 16,
-		paddingHorizontal: 15,
-		minHeight: 60,
+		paddingHorizontal: 20,
+		minHeight: 70,
+		backgroundColor: "#ffffff",
+		borderRadius: 12,
+		marginHorizontal: 20,
+		marginVertical: 6,
+		shadowColor: "#000",
+		shadowOffset: { width: 0, height: 2 },
+		shadowOpacity: 0.08,
+		shadowRadius: 8,
+		elevation: 3,
+		borderWidth: 1,
+		borderColor: "#f0f0f0",
 	},
 	todoContent: {
 		flexDirection: "row",
 		alignItems: "center",
 		flex: 1,
-		marginRight: 10,
+		marginRight: 15,
+	},
+	checkboxContainer: {
+		marginRight: 15,
+	},
+	checkbox: {
+		width: 24,
+		height: 24,
+		borderRadius: 12,
+		borderWidth: 2,
+		borderColor: "#e0e0e0",
+		justifyContent: "center",
+		alignItems: "center",
+		backgroundColor: "#ffffff",
+	},
+	checkboxCompleted: {
+		backgroundColor: Colors.tint,
+		borderColor: Colors.tint,
 	},
 	checkmark: {
-		color: "#fff",
+		color: "#ffffff",
 		fontSize: 14,
 		fontWeight: "bold",
 	},
@@ -534,16 +572,15 @@ const styles = StyleSheet.create({
 	},
 	todoText: {
 		fontSize: 16,
-		color: "#333",
+		color: "#2c3e50",
 		lineHeight: 22,
 		fontWeight: "500",
 	},
 	todoTextCompleted: {
 		textDecorationLine: "line-through",
-		color: "#999",
-		opacity: 0.7,
+		color: "#95a5a6",
+		opacity: 0.8,
 	},
-
 	strikethrough: {
 		position: "absolute",
 		top: "50%",
@@ -551,22 +588,26 @@ const styles = StyleSheet.create({
 		height: 2,
 		backgroundColor: "#ff6b6b",
 		transform: [{ translateY: -1 }],
+		borderRadius: 1,
 	},
 	completedStrikethrough: {
 		position: "absolute",
 		top: "50%",
 		left: 0,
 		height: 2,
-		backgroundColor: "#999",
+		backgroundColor: "#95a5a6",
 		transform: [{ translateY: -1 }],
+		borderRadius: 1,
 	},
 	deleteButton: {
-		width: 32,
-		height: 32,
-		backgroundColor: "transparent",
-		borderRadius: 16,
+		width: 36,
+		height: 36,
+		backgroundColor: "#fff5f5",
+		borderRadius: 18,
 		justifyContent: "center",
 		alignItems: "center",
+		borderWidth: 1,
+		borderColor: "#ffe0e0",
 	},
 	deleteButtonText: {
 		justifyContent: "center",
@@ -574,11 +615,11 @@ const styles = StyleSheet.create({
 	},
 
 	separator: {
-		height: 1,
-		backgroundColor: "#e0e0e0",
-		marginHorizontal: 20,
+		height: 8,
+		backgroundColor: "transparent",
 	},
 	listContentContainer: {
-		paddingBottom: 50, // Add padding to the bottom of the list content
+		paddingBottom: 50,
+		paddingTop: 10,
 	},
 });

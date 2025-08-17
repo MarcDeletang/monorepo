@@ -1,528 +1,440 @@
-import Feather from "@expo/vector-icons/Feather";
-import React, { useEffect, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import dayjs from "dayjs";
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
 import {
-	Animated,
-	FlatList,
+	Modal,
+	ScrollView,
 	StyleSheet,
+	Switch,
 	Text,
 	TextInput,
 	TouchableOpacity,
 	View,
 } from "react-native";
+import DateTimePicker from "react-native-ui-datepicker";
+import { Repeat, TodoList, useTodos } from "@/hooks/useTodos";
+import { Colors } from "../../constants/Colors";
 
-import { ThemedText } from "@/components/ThemedText";
+export default function CreateTodo() {
+	const { createTodoList } = useTodos();
+	const [listTitle, setListName] = useState("");
+	const [selectedDate, setSelectedDate] = useState("");
+	const [isRepeatable, setIsRepeatable] = useState(false);
+	const [frequency, setFrequency] = useState(Repeat.Daily);
+	const [selectedDatePreset, setSelectedDatePreset] = useState("");
+	const [showFrequencyDropdown, setShowFrequencyDropdown] = useState(false);
+	const [showCalendar, setShowCalendar] = useState(false);
+	const router = useRouter();
 
-interface Todo {
-	id: string;
-	text: string;
-	completed: boolean;
-	removing?: boolean;
-	isRemoved?: boolean;
-}
-
-export default function CreateTodoScreen() {
-	const [todos, setTodos] = useState<Todo[]>([]);
-	const [newTodoText, setNewTodoText] = useState("");
-	const [removedTodos, setRemovedTodos] = useState<Todo[]>([]);
-	const [animatingCompleted, setAnimatingCompleted] = useState<Set<string>>(
-		new Set(),
-	);
-	const animatingTodosRef = useRef<Set<string>>(new Set());
-	const animatedValues = useRef<{ [key: string]: Animated.Value }>({});
-	const completedStrikethroughValues = useRef<{
-		[key: string]: Animated.Value;
-	}>({});
-	const textWidths = useRef<{ [key: string]: number }>({});
-
-	// Combine active and removed todos for the single FlatList, ordered by state
-	const allTodos = [
-		...todos.map((todo) => ({ ...todo, isRemoved: false })),
-		...removedTodos.map((todo) => ({ ...todo, isRemoved: true })),
+	const datePresets = ["Today", "This Week", "This Month"];
+	const frequencyOptions = [
+		Repeat.Daily,
+		Repeat.Weekly,
+		Repeat.Monthly,
+		Repeat.Yearly,
 	];
 
-	// Clean up animations when todos are removed or component unmounts
-	useEffect(() => {
-		return () => {
-			// Clean up all animated values on unmount
-			Object.values(completedStrikethroughValues.current).forEach((value) => {
-				value.stopAnimation();
-			});
-			Object.values(animatedValues.current).forEach((value) => {
-				value.stopAnimation();
-			});
-		};
-	}, []);
-
-	// Clean up animations for removed todos
-	useEffect(() => {
-		const currentTodoIds = new Set(todos.map((t) => t.id));
-		const currentRemovedIds = new Set(removedTodos.map((t) => t.id));
-
-		// Clean up animations for todos that no longer exist
-		Object.keys(completedStrikethroughValues.current).forEach((id) => {
-			if (!currentTodoIds.has(id) && !currentRemovedIds.has(id)) {
-				delete completedStrikethroughValues.current[id];
-			}
-		});
-
-		Object.keys(animatedValues.current).forEach((id) => {
-			if (!currentTodoIds.has(id) && !currentRemovedIds.has(id)) {
-				delete animatedValues.current[id];
-			}
-		});
-
-		// Clean up text widths for removed todos
-		Object.keys(textWidths.current).forEach((id) => {
-			if (!currentTodoIds.has(id) && !currentRemovedIds.has(id)) {
-				delete textWidths.current[id];
-			}
-		});
-	}, [todos, removedTodos]);
-
-	const addTodo = () => {
-		if (newTodoText.trim()) {
-			const newTodo: Todo = {
-				id: Date.now().toString(),
-				text: newTodoText.trim(),
-				completed: false,
-			};
-			
-			// Add new todo at the top, above completed items
-			setTodos(prevTodos => {
-				const activeTodos = prevTodos.filter(todo => !todo.completed);
-				const completedTodos = prevTodos.filter(todo => todo.completed);
-				
-				return [newTodo, ...activeTodos, ...completedTodos];
-			});
-			
-			setNewTodoText("");
-		}
+	const handleDatePreset = (preset: string) => {
+		setSelectedDatePreset(preset);
+		setSelectedDate(""); // Clear custom date when preset is selected
 	};
 
-	const toggleTodo = (id: string) => {
-		// Check if this todo is already being animated
-		if (animatingCompleted.has(id) || animatingTodosRef.current.has(id)) {
-			return; // Prevent multiple simultaneous animations
-		}
+	const handleCreateList = () => {
+		// Handle list creation logic here
+		console.log("Creating list:", {
+			listName: listTitle,
+			selectedDate,
+			selectedDatePreset,
+			isRepeatable,
+			frequency,
+		});
+		const todoList = new TodoList(
+			listTitle,
+			selectedDate,
+			!isRepeatable ? Repeat.None : frequency,
+			[],
+		);
+		createTodoList(todoList);
+		router.push(`/todo/${todoList.id}`);
+	};
 
-		// Use functional state update to get the current state
-		setTodos((prevTodos) => {
-			const todo = prevTodos.find((t) => t.id === id);
-			if (!todo) return prevTodos;
+	const selectFrequency = (option: Repeat) => {
+		console.log("Selecting frequency:", option); // Debug log
+		setFrequency(option);
+		setShowFrequencyDropdown(false);
+	};
 
-			const newCompleted = !todo.completed;
-
-			// Animate completed strikethrough first
-			if (newCompleted) {
-				// Mark as animating immediately
-				setAnimatingCompleted((prev) => new Set(prev).add(id));
-
-				// Create animated value for this todo if it doesn't exist
-				if (!completedStrikethroughValues.current[id]) {
-					completedStrikethroughValues.current[id] = new Animated.Value(0);
+	const handleDateSelect = (date: any) => {
+		console.log("Date selection received:", date);
+		try {
+			if (date && date.date) {
+				// The date object from react-native-ui-datepicker has a nested date property
+				console.log("Processing date.date:", date.date);
+				const selectedDateObj = dayjs(date.date);
+				console.log("Parsed date object:", selectedDateObj);
+				if (selectedDateObj.isValid()) {
+					const formattedDate = selectedDateObj.format("MMM D");
+					console.log("Formatted date:", formattedDate);
+					setSelectedDate(formattedDate);
+					setSelectedDatePreset(""); // Clear preset when custom date is selected
+				} else {
+					console.log("Invalid date object");
 				}
-
-				// Animate the completed strikethrough from left to right
-				Animated.timing(completedStrikethroughValues.current[id], {
-					toValue: 1,
-					duration: 800,
-					useNativeDriver: false,
-				}).start(() => {
-					// Only update the todo state after animation completes
-					// Use functional update to ensure we have the latest state
-					setTodos((currentTodos) => {
-						const updatedTodos = currentTodos.map((todo) =>
-							todo.id === id ? { ...todo, completed: true } : todo,
-						);
-						
-						// Move completed items to the end
-						const activeTodos = updatedTodos.filter(todo => !todo.completed);
-						const completedTodos = updatedTodos.filter(todo => todo.completed);
-						
-						return [...activeTodos, ...completedTodos];
-					});
-					
-					// Remove from animating state
-					setAnimatingCompleted((prev) => {
-						const newSet = new Set(prev);
-						newSet.delete(id);
-						return newSet;
-					});
-				});
 			} else {
-				// Immediately uncheck and reset animation
-				// Reset the animated value
-				if (completedStrikethroughValues.current[id]) {
-					completedStrikethroughValues.current[id].setValue(0);
-				}
-
-				// Remove from animating state
-				setAnimatingCompleted((prev) => {
-					const newSet = new Set(prev);
-					newSet.delete(id);
-					return newSet;
-				});
+				console.log("No date.date property found in:", date);
 			}
-
-			// Return the updated todos immediately for unchecking
-			if (!newCompleted) {
-				const updatedTodos = prevTodos.map((todo) =>
-					todo.id === id ? { ...todo, completed: false } : todo,
-				);
-				
-				// Move unchecked items back to the top
-				const activeTodos = updatedTodos.filter(todo => !todo.completed);
-				const completedTodos = updatedTodos.filter(todo => todo.completed);
-				
-				return [...activeTodos, ...completedTodos];
-			}
-
-			// For checking, return the same state (will be updated after animation)
-			return prevTodos;
-		});
+		} catch (error) {
+			console.log("Error handling date selection:", error);
+		}
+		setShowCalendar(false);
 	};
 
-	const deleteTodo = (id: string) => {
-		// Check if this todo is already being animated - allow cancellation
-		if (animatingTodosRef.current.has(id)) {
-			return;
-		}
-
-		// Find the todo before marking it as removing
-		const todoToRemove = todos.find((todo) => todo.id === id);
-		if (!todoToRemove) return;
-
-		// Mark this todo as being animated
-		animatingTodosRef.current.add(id);
-
-		console.log("Starting deletion for todo:", id);
-
-		// Mark the todo as removing and start animation
-		setTodos((prevTodos) =>
-			prevTodos.map((todo) =>
-				todo.id === id ? { ...todo, removing: true } : todo,
-			),
-		);
-
-		// Create animated value for this todo if it doesn't exist
-		if (!animatedValues.current[id]) {
-			animatedValues.current[id] = new Animated.Value(0);
-		}
-
-		// Animate the strikethrough from left to right
-		Animated.timing(animatedValues.current[id], {
-			toValue: 1,
-			duration: 500,
-			useNativeDriver: false,
-		}).start(() => {
-			console.log("Animation completed for todo:", id);
-
-			// After animation completes, move the todo to removed list
-			setRemovedTodos((prevRemoved) => [
-				...prevRemoved,
-				{ ...todoToRemove, completed: false, removing: false, isRemoved: true },
-			]);
-			setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== id));
-
-			// Clean up references
-			animatingTodosRef.current.delete(id);
-			delete animatedValues.current[id];
-		});
-	};
-
-	const restoreTodo = (id: string) => {
-		const todo = removedTodos.find(t => t.id === id);
-		if (!todo) return;
-
-		setRemovedTodos(removedTodos.filter(t => t.id !== id));
-		
-		// Restore todo without completed status and place at top
-		setTodos(prevTodos => {
-			const activeTodos = prevTodos.filter(t => !t.completed);
-			const completedTodos = prevTodos.filter(t => t.completed);
-			
-			// Create restored todo with completed: false
-			const restoredTodo = { ...todo, isRemoved: false, completed: false };
-			
-			return [restoredTodo, ...activeTodos, ...completedTodos];
-		});
-	};
-
-	const renderTodoItem = ({ item }: { item: Todo }) => {
-		if (item.isRemoved) {
-			return (
-				<View style={styles.todoItem}>
-					<View style={styles.todoContent}>
-						<View style={styles.textContainer}>
-							<ThemedText style={[styles.todoText, styles.todoTextRemoved]}>
-								{item.text}
-							</ThemedText>
-						</View>
-					</View>
-					<TouchableOpacity
-						style={styles.restoreButton}
-						onPress={() => restoreTodo(item.id)}
-					>
-						<ThemedText style={styles.restoreButtonText}>↺</ThemedText>
-					</TouchableOpacity>
-				</View>
-			);
-		}
-
-		return (
-			<View style={styles.todoItem}>
-				<TouchableOpacity
-					style={styles.todoContent}
-					onPress={() => toggleTodo(item.id)}
-				>
-					<View style={styles.textContainer}>
-						<View style={styles.textWrapper}>
-							<Text
-								style={[
-									styles.todoText,
-									(item.completed || animatingCompleted.has(item.id)) &&
-										styles.todoTextCompleted,
-								]}
-								onLayout={(event) => {
-									textWidths.current[item.id] = event.nativeEvent.layout.width;
-								}}
-							>
-								{item.text}
-							</Text>
-							{/* Completed strikethrough animation */}
-							{(item.completed || animatingCompleted.has(item.id)) && (
-								<Animated.View
-									style={[
-										styles.completedStrikethrough,
-										{
-											width:
-												completedStrikethroughValues.current[
-													item.id
-												]?.interpolate({
-													inputRange: [0, 1],
-													outputRange: [0, textWidths.current[item.id] || 0],
-												}) || 0,
-										},
-									]}
-								/>
-							)}
-							{/* Deletion strikethrough animation */}
-							{item.removing && (
-								<Animated.View
-									style={[
-										styles.strikethrough,
-										{
-											width:
-												animatedValues.current[item.id]?.interpolate({
-													inputRange: [0, 1],
-													outputRange: [0, textWidths.current[item.id] || 0],
-												}) || 0,
-										},
-									]}
-								/>
-							)}
-						</View>
-					</View>
-				</TouchableOpacity>
-
-				<TouchableOpacity
-					style={styles.deleteButton}
-					onPress={() => deleteTodo(item.id)}
-					disabled={false}
-				>
-					<ThemedText style={styles.deleteButtonText}>
-						<Feather name="trash-2" size={24} color="black" />
-					</ThemedText>
-				</TouchableOpacity>
-			</View>
-		);
+	const openCalendar = () => {
+		setShowCalendar(true);
 	};
 
 	return (
-		<View style={styles.container}>
-			{/* TODO Section */}
-			<View style={styles.todoSection}>
-				<View style={styles.inputContainer}>
+		<ScrollView style={styles.container}>
+			<View style={styles.content}>
+				{/* List Name Section */}
+				<View style={styles.section}>
 					<TextInput
 						style={styles.input}
-						value={newTodoText}
-						onChangeText={setNewTodoText}
-						placeholder="Add a new task..."
-						placeholderTextColor="#999"
-						onSubmitEditing={addTodo}
+						placeholder="Enter list name..."
+						placeholderTextColor="#9CA3AF"
+						value={listTitle}
+						onChangeText={setListName}
 					/>
-					<TouchableOpacity style={styles.addButton} onPress={addTodo}>
-						<ThemedText style={styles.addButtonText}>+</ThemedText>
-					</TouchableOpacity>
 				</View>
+
+				{/* Due Date Section */}
+				<View style={styles.section}>
+					<Text style={styles.label}>DUE DATE</Text>
+
+					{/* Date Buttons - 4 buttons in one row */}
+					<View style={styles.dateButtonsContainer}>
+						{datePresets.map((preset) => (
+							<TouchableOpacity
+								key={preset}
+								style={[
+									styles.dateButton,
+									selectedDatePreset === preset && styles.dateButtonSelected,
+								]}
+								onPress={() => handleDatePreset(preset)}
+							>
+								<Text
+									style={[
+										styles.dateButtonText,
+										selectedDatePreset === preset &&
+											styles.dateButtonTextSelected,
+									]}
+								>
+									{preset}
+								</Text>
+							</TouchableOpacity>
+						))}
+
+						{/* Custom Date Button */}
+						<TouchableOpacity
+							style={[
+								styles.dateButton,
+								selectedDate &&
+									!selectedDatePreset &&
+									styles.dateButtonSelected,
+							]}
+							onPress={openCalendar}
+						>
+							<Text
+								style={[
+									styles.dateButtonText,
+									selectedDate &&
+										!selectedDatePreset &&
+										styles.dateButtonTextSelected,
+								]}
+							>
+								{selectedDate || "Date"}
+							</Text>
+							<Ionicons
+								name="calendar-outline"
+								size={16}
+								color={
+									selectedDate && !selectedDatePreset ? "#FFFFFF" : "#6B7280"
+								}
+							/>
+						</TouchableOpacity>
+					</View>
+				</View>
+
+				{/* Repeatable Section */}
+				<View style={styles.section}>
+					<View style={styles.repeatableHeader}>
+						<Text style={styles.label}>REPEAT</Text>
+						<Switch
+							value={isRepeatable}
+							onValueChange={setIsRepeatable}
+							trackColor={{ false: "#E5E7EB", true: Colors.tint }}
+							thumbColor={isRepeatable ? "#FFFFFF" : "#FFFFFF"}
+						/>
+					</View>
+
+					{isRepeatable && (
+						<>
+							<Text style={styles.subLabel}>Frequency</Text>
+							<TouchableOpacity
+								style={styles.dropdownButton}
+								onPress={() => setShowFrequencyDropdown(true)}
+							>
+								<Text style={styles.dropdownButtonText}>{frequency}</Text>
+								<Ionicons name="chevron-down" size={20} color="#6B7280" />
+							</TouchableOpacity>
+						</>
+					)}
+				</View>
+
+				{/* Create List Button */}
+				<TouchableOpacity
+					style={styles.createButton}
+					onPress={handleCreateList}
+				>
+					<Text style={styles.createButtonText}>Create List</Text>
+					<Ionicons name="arrow-forward" size={20} color="#6B7280" />
+				</TouchableOpacity>
 			</View>
 
-			{/* Single List Section */}
-			<View style={styles.section}>
-				<FlatList
-					data={allTodos}
-					renderItem={renderTodoItem}
-					keyExtractor={(item) => item.id}
-					scrollEnabled={true}
-					showsVerticalScrollIndicator={false}
-					ItemSeparatorComponent={() => <View style={styles.separator} />}
-					contentContainerStyle={styles.listContentContainer}
-				/>
-			</View>
-		</View>
+			{/* Frequency Dropdown Modal */}
+			<Modal
+				visible={showFrequencyDropdown}
+				transparent={true}
+				animationType="fade"
+				onRequestClose={() => setShowFrequencyDropdown(false)}
+			>
+				<TouchableOpacity
+					style={styles.modalOverlay}
+					activeOpacity={1}
+					onPress={() => setShowFrequencyDropdown(false)}
+				>
+					<View style={styles.dropdownModal}>
+						{frequencyOptions.map((option, index) => (
+							<TouchableOpacity
+								key={option}
+								style={[
+									styles.dropdownOption,
+									frequency === option && styles.dropdownOptionSelected,
+									index === 0 && styles.dropdownOptionFirst,
+									index === frequencyOptions.length - 1 &&
+										styles.dropdownOptionLast,
+								]}
+								onPress={() => selectFrequency(option)}
+							>
+								<Text
+									style={[
+										styles.dropdownOptionText,
+										frequency === option && styles.dropdownOptionTextSelected,
+									]}
+								>
+									{option}
+								</Text>
+								{frequency === option && (
+									<Ionicons name="checkmark" size={20} color={Colors.tint} />
+								)}
+							</TouchableOpacity>
+						))}
+					</View>
+				</TouchableOpacity>
+			</Modal>
+
+			{/* Calendar Picker Modal */}
+			<Modal
+				visible={showCalendar}
+				transparent={true}
+				animationType="fade"
+				onRequestClose={() => setShowCalendar(false)}
+			>
+				<TouchableOpacity
+					style={styles.modalOverlay}
+					activeOpacity={1}
+					onPress={() => setShowCalendar(false)}
+				>
+					<DateTimePicker
+						mode="single"
+						date={new Date()}
+						onChange={handleDateSelect}
+						style={styles.calendarPicker}
+					/>
+				</TouchableOpacity>
+			</Modal>
+		</ScrollView>
 	);
 }
 
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
-		backgroundColor: "#fff",
+		backgroundColor: "#FFFFFF",
 	},
-	todoSection: {
-		marginTop: 20,
-		paddingHorizontal: 20,
-		alignItems: "center",
-	},
-	inputContainer: {
-		flexDirection: "row",
-		alignItems: "center",
-		width: "100%",
-		maxWidth: 400,
-		gap: 15,
-	},
-	input: {
-		flex: 1,
-		height: 50,
-		borderWidth: 1,
-		borderColor: "#ddd",
-		borderRadius: 8,
-		paddingHorizontal: 15,
-		fontSize: 16,
-		backgroundColor: "#fff",
-		color: "#333",
-	},
-	addButton: {
-		width: 50,
-		height: 50,
-		backgroundColor: "#000",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	addButtonText: {
-		color: "#fff",
-		fontSize: 24,
-		fontWeight: "bold",
+	content: {
+		padding: 20,
 	},
 	section: {
-		flex: 1,
-		paddingHorizontal: 20,
-		paddingBottom: 30,
+		marginBottom: 24,
 	},
-	sectionTitle: {
-		fontSize: 18,
+	label: {
+		fontSize: 12,
 		fontWeight: "600",
-		color: "#333",
-		marginBottom: 15,
+		color: "#374151",
+		marginBottom: 8,
 		textTransform: "uppercase",
+		letterSpacing: 0.5,
 	},
-	todoItem: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingVertical: 16,
-		paddingHorizontal: 15,
-		minHeight: 60,
-	},
-	todoContent: {
-		flexDirection: "row",
-		alignItems: "center",
-		flex: 1,
-		marginRight: 10,
-	},
-	checkmark: {
-		color: "#fff",
+	subLabel: {
 		fontSize: 14,
-		fontWeight: "bold",
-	},
-	textContainer: {
-		flex: 1,
-		justifyContent: "center",
-	},
-	textWrapper: {
-		position: "relative",
-		alignSelf: "flex-start",
-		width: "auto",
-	},
-	todoText: {
-		fontSize: 16,
-		color: "#333",
-		lineHeight: 22,
 		fontWeight: "500",
+		color: "#374151",
+		marginBottom: 8,
+		marginTop: 16,
 	},
-	todoTextCompleted: {
-		textDecorationLine: "line-through",
-		color: "#999",
-		opacity: 0.7,
-	},
-	todoTextRemoved: {
-		textDecorationLine: "line-through",
-		opacity: 0.6,
-		color: "#666",
-		fontWeight: "400",
-	},
-	strikethrough: {
-		position: "absolute",
-		top: "50%",
-		left: 0,
-		height: 2,
-		backgroundColor: "#ff6b6b",
-		transform: [{ translateY: -1 }],
-	},
-	completedStrikethrough: {
-		position: "absolute",
-		top: "50%",
-		left: 0,
-		height: 2,
-		backgroundColor: "#999",
-		transform: [{ translateY: -1 }],
-	},
-	deleteButton: {
-		width: 32,
-		height: 32,
-		backgroundColor: "transparent",
-		borderRadius: 16,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	deleteButtonText: {
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	restoreButton: {
-		width: 32,
-		height: 32,
-		backgroundColor: "#4CAF50",
-		borderRadius: 16,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	restoreButtonText: {
-		color: "#fff",
+	input: {
+		borderWidth: 1,
+		borderColor: "#E5E7EB",
+		borderRadius: 8,
+		paddingHorizontal: 16,
+		paddingVertical: 12,
 		fontSize: 16,
-		fontWeight: "bold",
+		color: "#374151",
+		backgroundColor: "#FFFFFF",
 	},
-	actionButtons: {
+
+	dateButtonsContainer: {
 		flexDirection: "row",
-		gap: 10,
+		gap: 12,
+		marginTop: 8,
+	},
+	dateButton: {
+		flex: 1,
+		borderWidth: 1,
+		borderColor: "#E5E7EB",
+		borderRadius: 8,
+		paddingHorizontal: 12,
+		paddingVertical: 12,
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+		minHeight: 44,
+	},
+	dateButtonSelected: {
+		borderColor: Colors.tint,
+		backgroundColor: Colors.tint,
+	},
+	dateButtonText: {
+		fontSize: 14,
+		fontWeight: "500",
+		color: "#374151",
+		textAlign: "center",
+	},
+	dateButtonTextSelected: {
+		color: "#FFFFFF",
+	},
+	repeatableHeader: {
+		flexDirection: "row",
+		justifyContent: "space-between",
 		alignItems: "center",
 	},
-	separator: {
-		height: 1,
-		backgroundColor: "#e0e0e0",
-		marginHorizontal: 20,
+	dropdownContainer: {
+		position: "relative",
+		zIndex: 10,
 	},
-	listContentContainer: {
-		paddingBottom: 50, // Add padding to the bottom of the list content
+	dropdownButton: {
+		borderWidth: 1,
+		borderColor: "#E5E7EB",
+		borderRadius: 8,
+		paddingHorizontal: 16,
+		paddingVertical: 12,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+		backgroundColor: "#FFFFFF",
+	},
+	dropdownButtonText: {
+		fontSize: 16,
+		color: "#374151",
+	},
+	modalOverlay: {
+		flex: 1,
+		backgroundColor: "rgba(0,0,0,0.5)",
+		justifyContent: "center",
+		alignItems: "center",
+	},
+	dropdownModal: {
+		backgroundColor: "#FFFFFF",
+		borderRadius: 12,
+		width: "80%",
+		maxWidth: 300,
+		shadowColor: "#000",
+		shadowOffset: {
+			width: 0,
+			height: 2,
+		},
+		shadowOpacity: 0.25,
+		shadowRadius: 4,
+		elevation: 5,
+		overflow: "hidden",
+	},
+	dropdownOption: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+		paddingVertical: 16,
+		paddingHorizontal: 20,
+		borderBottomWidth: 1,
+		borderBottomColor: "#F3F4F6",
+		backgroundColor: "#FFFFFF",
+	},
+	dropdownOptionSelected: {
+		backgroundColor: "#F3F4F6",
+	},
+	dropdownOptionText: {
+		fontSize: 16,
+		color: "#374151",
+		flex: 1,
+	},
+	dropdownOptionTextSelected: {
+		fontWeight: "600",
+		color: Colors.tint,
+	},
+	dropdownOptionFirst: {
+		borderTopLeftRadius: 12,
+		borderTopRightRadius: 12,
+	},
+	dropdownOptionLast: {
+		borderBottomLeftRadius: 12,
+		borderBottomRightRadius: 12,
+	},
+	createButton: {
+		backgroundColor: "#F3F4F6",
+		borderRadius: 8,
+		paddingVertical: 16,
+		paddingHorizontal: 20,
+		flexDirection: "row",
+		justifyContent: "space-between",
+		alignItems: "center",
+	},
+	createButtonText: {
+		fontSize: 16,
+		fontWeight: "600",
+		color: "#6B7280",
+	},
+	calendarPicker: {
+		width: "100%",
+		height: "50%",
+		backgroundColor: "#FFFFFF",
+		borderRadius: 12,
+		shadowColor: "#000",
+		shadowOffset: {
+			width: 0,
+			height: 2,
+		},
+		shadowOpacity: 0.25,
+		shadowRadius: 4,
+		elevation: 5,
 	},
 });

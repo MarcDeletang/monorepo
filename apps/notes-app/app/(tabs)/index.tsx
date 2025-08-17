@@ -1,14 +1,12 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/Button";
-import { useAsyncStorage } from "@/hooks/useAsyncLocalStorage";
 import { useTodos } from "@/hooks/useTodos";
 import { t } from "@/utils/translation";
 
 export default function HomeScreen() {
-	const { todos, setTodos } = useTodos();
+	const { todoLists, purge } = useTodos();
 	const router = useRouter();
 	const fadeAnim = useRef(new Animated.Value(0)).current;
 	const positionAnim = useRef(new Animated.Value(0)).current;
@@ -60,7 +58,7 @@ export default function HomeScreen() {
 			>
 				{t("homePage.welcome")}
 			</Animated.Text>
-			{!todos.length && (
+			{!todoLists.length && (
 				<Animated.Text
 					style={[styles.explanationText, { opacity: explanationFadeAnim }]}
 				>
@@ -70,13 +68,20 @@ export default function HomeScreen() {
 			<Animated.View style={{ opacity: buttonFadeAnim }}>
 				<Button
 					title={
-						todos.length
+						todoLists.length
 							? t("homePage.createTodo")
 							: t("homePage.createTodoFirst")
 					}
 					onPress={() => router.push("/createTodo")}
 				/>
+			<Button title="Purge" onPress={() => purge()} />
+
 			</Animated.View>
+			{todoLists.map((todoList) => (
+				<View key={todoList.id}>
+					<Text>{todoList.title}</Text>
+				</View>
+			))}
 		</View>
 	);
 }

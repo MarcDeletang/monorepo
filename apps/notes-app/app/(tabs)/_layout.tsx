@@ -17,6 +17,10 @@ export default function DrawerLayout() {
 					drawerStyle: {
 						backgroundColor: Colors.background,
 					},
+					drawerItemStyle: {
+						// Hide any automatically added screens
+						display: "none",
+					},
 				}}
 			>
 				<Drawer.Screen
@@ -27,16 +31,22 @@ export default function DrawerLayout() {
 						drawerIcon: ({ color }) => (
 							<IconSymbol size={24} name="house.fill" color={color} />
 						),
+						drawerItemStyle: {
+							display: "flex",
+						},
 					}}
 				/>
 				<Drawer.Screen
 					name="createTodo"
 					options={{
-						title: "Explore",
+						title: "New list",
 						drawerLabel: "Create a new todo",
 						drawerIcon: ({ color }) => (
 							<IconSymbol size={24} name="paperplane.fill" color={color} />
 						),
+						drawerItemStyle: {
+							display: "flex",
+						},
 					}}
 				/>
 			</Drawer>

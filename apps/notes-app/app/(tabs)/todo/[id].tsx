@@ -16,7 +16,7 @@ import {
 
 import { ThemedText } from "@/components/ThemedText";
 import { Colors } from "@/constants/Colors";
-import { useTodos } from "@/hooks/useTodos";
+import { Task, useTodos } from "@/hooks/useTodos";
 
 // Enable LayoutAnimation on Android
 if (
@@ -26,18 +26,11 @@ if (
 	UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-interface Todo {
-	id: string;
-	text: string;
-	completed: boolean;
-	removing?: boolean;
-}
-
 export default function TodoDetailScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
-	const { getTodoList } = useTodos();
+	const { getTodo, addTaskToTodo, updateTaskInTodo, deleteTask, todos } =
+		useTodos();
 	const navigation = useNavigation();
-	const [todos, setTodos] = useState<Todo[]>([]);
 	const [newTodoText, setNewTodoText] = useState("");
 	const [animatingCompleted, setAnimatingCompleted] = useState<Set<string>>(
 		new Set(),
@@ -53,20 +46,21 @@ export default function TodoDetailScreen() {
 	const entranceAnimValues = useRef<{ [key: string]: Animated.Value }>({});
 
 	// Get the current todo list
-	const currentTodoList = getTodoList(id || "");
+	const currentTodo = getTodo(id || "");
+	console.log("TodoDetailScreen", todos, id, currentTodo);
 
 	// Update header title when screen is focused
 	useLayoutEffect(() => {
-		if (currentTodoList?.title) {
+		if (currentTodo?.title) {
 			// Update the header title dynamically
 			navigation.setOptions({
-				title: currentTodoList.title,
+				title: currentTodo.title,
 			});
 		}
-	}, [currentTodoList?.title, navigation]);
+	}, [currentTodo?.title, navigation]);
 
 	// All todos ordered by completion state
-	const allTodos = todos;
+	const allTodos = currentTodo?.tasks || [];
 
 	// Clean up animations when todos are removed or component unmounts
 	useEffect(() => {
@@ -89,7 +83,7 @@ export default function TodoDetailScreen() {
 
 	// Clean up animations for removed todos
 	useEffect(() => {
-		const currentTodoIds = new Set(todos.map((t) => t.id));
+		const currentTodoIds = new Set(allTodos.map((t) => t.id));
 
 		// Clean up animations for todos that no longer exist
 		Object.keys(completedStrikethroughValues.current).forEach((id) => {
@@ -122,34 +116,27 @@ export default function TodoDetailScreen() {
 				delete textWidths.current[id];
 			}
 		});
-	}, [todos]);
+	}, [allTodos]);
 
-	const addTodo = () => {
-		if (newTodoText.trim()) {
-			const newTodo: Todo = {
-				id: Date.now().toString(),
+	const addTask = () => {
+		if (newTodoText.trim() && id && currentTodo) {
+			const newTask = new Task({
 				text: newTodoText.trim(),
-				completed: false,
-			};
+			});
 
 			// Create entrance animation for the new todo
-			entranceAnimValues.current[newTodo.id] = new Animated.Value(0);
+			entranceAnimValues.current[newTask.id] = new Animated.Value(0);
 
 			// Enable layout animation for smooth insertion
 			LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
 
-			// Add new todo at the top, above completed items
-			setTodos((prevTodos) => {
-				const activeTodos = prevTodos.filter((todo) => !todo.completed);
-				const completedTodos = prevTodos.filter((todo) => todo.completed);
-
-				return [newTodo, ...activeTodos, ...completedTodos];
-			});
+			// Add new todo using the centralized method
+			addTaskToTodo(id, newTask);
 
 			// Start entrance animation
 			setTimeout(() => {
-				if (entranceAnimValues.current[newTodo.id]) {
-					Animated.timing(entranceAnimValues.current[newTodo.id], {
+				if (entranceAnimValues.current[newTask.id]) {
+					Animated.timing(entranceAnimValues.current[newTask.id], {
 						toValue: 1,
 						duration: 300,
 						useNativeDriver: false,
@@ -161,159 +148,137 @@ export default function TodoDetailScreen() {
 		}
 	};
 
-	const toggleTodo = (id: string) => {
+	const toggleTask = (taskId: string) => {
 		// Check if this todo is already being animated
-		if (animatingCompleted.has(id) || animatingTodosRef.current.has(id)) {
+		if (
+			animatingCompleted.has(taskId) ||
+			animatingTodosRef.current.has(taskId)
+		) {
 			return; // Prevent multiple simultaneous animations
 		}
 
-		// Use functional state update to get the current state
-		setTodos((prevTodos) => {
-			const todo = prevTodos.find((t) => t.id === id);
-			if (!todo) return prevTodos;
+		const todo = allTodos.find((t) => t.id === taskId);
+		if (!todo) return;
 
-			const newCompleted = !todo.completed;
+		const newCompleted = !todo.completed;
 
-			// Animate completed strikethrough first
-			if (newCompleted) {
-				// Mark as animating immediately
-				setAnimatingCompleted((prev) => new Set(prev).add(id));
+		// Animate completed strikethrough first
+		if (newCompleted) {
+			// Mark as animating immediately
+			setAnimatingCompleted((prev) => new Set(prev).add(taskId));
 
-				// Create animated values for this todo if they don't exist
-				if (!completedStrikethroughValues.current[id]) {
-					completedStrikethroughValues.current[id] = new Animated.Value(0);
-				}
-				if (!positionAnimValues.current[id]) {
-					positionAnimValues.current[id] = new Animated.Value(0);
-				}
+			// Create animated values for this todo if they don't exist
+			if (!completedStrikethroughValues.current[taskId]) {
+				completedStrikethroughValues.current[taskId] = new Animated.Value(0);
+			}
+			if (!positionAnimValues.current[taskId]) {
+				positionAnimValues.current[taskId] = new Animated.Value(0);
+			}
 
-				// Start fade out animation
-				Animated.timing(positionAnimValues.current[id], {
-					toValue: 1,
-					duration: 400,
-					useNativeDriver: false,
-				}).start();
+			// Start fade out animation
+			Animated.timing(positionAnimValues.current[taskId], {
+				toValue: 1,
+				duration: 400,
+				useNativeDriver: false,
+			}).start();
 
-				// Animate the completed strikethrough from left to right
-				Animated.timing(completedStrikethroughValues.current[id], {
-					toValue: 1,
-					duration: 800,
-					useNativeDriver: false,
-				}).start(() => {
-					// After strikethrough animation, update state and animate to new position
-					setTodos((currentTodos) => {
-						const updatedTodos = currentTodos.map((todo) =>
-							todo.id === id ? { ...todo, completed: true } : todo,
-						);
-
-						// Move completed items to the end
-						const activeTodos = updatedTodos.filter((todo) => !todo.completed);
-						const completedTodos = updatedTodos.filter(
-							(todo) => todo.completed,
-						);
-
-						return [...activeTodos, ...completedTodos];
+			// Animate the completed strikethrough from left to right
+			Animated.timing(completedStrikethroughValues.current[taskId], {
+				toValue: 1,
+				duration: 800,
+				useNativeDriver: false,
+			}).start(() => {
+				// After strikethrough animation, update state and animate to new position
+				if (id && currentTodo) {
+					updateTaskInTodo(id, todo.id, {
+						repeatsCompleted: todo.repeatsCompleted + 1,
 					});
+				}
 
-					// After state update, animate the item back in at its new position
-					setTimeout(() => {
-						Animated.timing(positionAnimValues.current[id], {
-							toValue: 0,
-							duration: 300,
-							useNativeDriver: false,
-						}).start(() => {
-							// Remove from animating state
-							setAnimatingCompleted((prev) => {
-								const newSet = new Set(prev);
-								newSet.delete(id);
-								return newSet;
-							});
+				// After state update, animate the item back in at its new position
+				setTimeout(() => {
+					Animated.timing(positionAnimValues.current[todo.id], {
+						toValue: 0,
+						duration: 300,
+						useNativeDriver: false,
+					}).start(() => {
+						// Remove from animating state
+						setAnimatingCompleted((prev) => {
+							const newSet = new Set(prev);
+							newSet.delete(todo.id);
+							return newSet;
 						});
-					}, 100);
-				});
-			} else {
-				// Immediately uncheck and reset animations
-				// Reset the animated values
-				if (completedStrikethroughValues.current[id]) {
-					completedStrikethroughValues.current[id].setValue(0);
-				}
-				if (positionAnimValues.current[id]) {
-					positionAnimValues.current[id].setValue(0);
-				}
-
-				// Enable layout animation for smooth transition
-				LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-
-				// Remove from animating state
-				setAnimatingCompleted((prev) => {
-					const newSet = new Set(prev);
-					newSet.delete(id);
-					return newSet;
-				});
+					});
+				}, 100);
+			});
+		} else {
+			// Immediately uncheck and reset animations
+			// Reset the animated values
+			if (completedStrikethroughValues.current[taskId]) {
+				completedStrikethroughValues.current[taskId].setValue(0);
+			}
+			if (positionAnimValues.current[taskId]) {
+				positionAnimValues.current[taskId].setValue(0);
 			}
 
-			// Return the updated todos immediately for unchecking
-			if (!newCompleted) {
-				const updatedTodos = prevTodos.map((todo) =>
-					todo.id === id ? { ...todo, completed: false } : todo,
-				);
+			// Enable layout animation for smooth transition
+			LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
 
-				// Move unchecked items back to the top
-				const activeTodos = updatedTodos.filter((todo) => !todo.completed);
-				const completedTodos = updatedTodos.filter((todo) => todo.completed);
+			// Remove from animating state
+			setAnimatingCompleted((prev) => {
+				const newSet = new Set(prev);
+				newSet.delete(taskId);
+				return newSet;
+			});
 
-				return [...activeTodos, ...completedTodos];
+			// Update the todo in the centralized state - decrement but don't go below 0
+			if (id && currentTodo) {
+				updateTaskInTodo(id, todo.id, { 
+					repeatsCompleted: Math.max(0, todo.repeatsCompleted - 1) 
+				});
 			}
-
-			// For checking, return the same state (will be updated after animation)
-			return prevTodos;
-		});
+		}
 	};
 
-	const deleteTodo = (id: string) => {
+	const onDeleteTask = (taskId: string) => {
 		// Check if this todo is already being animated - allow cancellation
-		if (animatingTodosRef.current.has(id)) {
+		if (animatingTodosRef.current.has(taskId)) {
 			return;
 		}
 
 		// Mark this todo as being animated
-		animatingTodosRef.current.add(id);
+		animatingTodosRef.current.add(taskId);
 
-		console.log("Starting deletion for todo:", id);
-
-		// Mark the todo as removing and start animation
-		setTodos((prevTodos) =>
-			prevTodos.map((todo) =>
-				todo.id === id ? { ...todo, removing: true } : todo,
-			),
-		);
+		console.log("Starting deletion for todo:", taskId);
 
 		// Create animated value for this todo if it doesn't exist
-		if (!animatedValues.current[id]) {
-			animatedValues.current[id] = new Animated.Value(0);
+		if (!animatedValues.current[taskId]) {
+			animatedValues.current[taskId] = new Animated.Value(0);
 		}
 
 		// Animate the strikethrough from left to right
-		Animated.timing(animatedValues.current[id], {
+		Animated.timing(animatedValues.current[taskId], {
 			toValue: 1,
 			duration: 500,
 			useNativeDriver: false,
 		}).start(() => {
-			console.log("Animation completed for todo:", id);
+			console.log("Animation completed for todo:", taskId);
 
 			// Enable layout animation for smooth removal
 			LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
 
-			// After animation completes, completely remove the todo
-			setTodos((prevTodos) => prevTodos.filter((todo) => todo.id !== id));
+			// After animation completes, completely remove the todo using centralized method
+			if (id && currentTodo) {
+				deleteTask(id, taskId);
+			}
 
 			// Clean up references
-			animatingTodosRef.current.delete(id);
-			delete animatedValues.current[id];
+			animatingTodosRef.current.delete(taskId);
+			delete animatedValues.current[taskId];
 		});
 	};
 
-	const renderTodoItem = ({ item }: { item: Todo }) => {
+	const renderTodoItem = ({ item }: { item: Task }) => {
 		return (
 			<Animated.View
 				style={[
@@ -345,7 +310,7 @@ export default function TodoDetailScreen() {
 			>
 				<TouchableOpacity
 					style={styles.todoContent}
-					onPress={() => toggleTodo(item.id)}
+					onPress={() => toggleTask(item.id)}
 				>
 					<View style={styles.checkboxContainer}>
 						<View
@@ -389,7 +354,7 @@ export default function TodoDetailScreen() {
 								/>
 							)}
 							{/* Deletion strikethrough animation */}
-							{item.removing && (
+							{animatingTodosRef.current.has(item.id) && (
 								<Animated.View
 									style={[
 										styles.strikethrough,
@@ -409,7 +374,7 @@ export default function TodoDetailScreen() {
 
 				<TouchableOpacity
 					style={styles.deleteButton}
-					onPress={() => deleteTodo(item.id)}
+					onPress={() => onDeleteTask(item.id)}
 					disabled={false}
 				>
 					<Feather name="trash-2" size={20} color="#ff6b6b" />
@@ -417,6 +382,19 @@ export default function TodoDetailScreen() {
 			</Animated.View>
 		);
 	};
+
+	// If no list ID is provided or no todo list is found, show a message
+	if (!id || !currentTodo) {
+		return (
+			<View style={styles.container}>
+				<View style={styles.centerContainer}>
+					<ThemedText style={styles.errorText}>
+						{!id ? "No list ID provided" : "Todo list not found"}
+					</ThemedText>
+				</View>
+			</View>
+		);
+	}
 
 	return (
 		<View style={styles.container}>
@@ -429,9 +407,9 @@ export default function TodoDetailScreen() {
 						onChangeText={setNewTodoText}
 						placeholder="Add a new task..."
 						placeholderTextColor="#999"
-						onSubmitEditing={addTodo}
+						onSubmitEditing={addTask}
 					/>
-					<TouchableOpacity style={styles.addButton} onPress={addTodo}>
+					<TouchableOpacity style={styles.addButton} onPress={addTask}>
 						<ThemedText style={styles.addButtonText}>+</ThemedText>
 					</TouchableOpacity>
 				</View>
@@ -621,5 +599,15 @@ const styles = StyleSheet.create({
 	listContentContainer: {
 		paddingBottom: 50,
 		paddingTop: 10,
+	},
+	centerContainer: {
+		flex: 1,
+		justifyContent: "center",
+		alignItems: "center",
+	},
+	errorText: {
+		fontSize: 18,
+		color: "#666",
+		textAlign: "center",
 	},
 });

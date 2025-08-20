@@ -13,12 +13,12 @@ import {
 	View,
 } from "react-native";
 import DateTimePicker from "react-native-ui-datepicker";
-import { Repeat, TodoList, useTodos } from "@/hooks/useTodos";
+import { Repeat, Todo, useTodos } from "@/hooks/useTodos";
 import { Colors } from "../../constants/Colors";
 
 export default function CreateTodo() {
-	const { createTodoList } = useTodos();
-	const [listTitle, setListName] = useState("");
+	const { createTodo } = useTodos();
+	const [title, setTitle] = useState("");
 	const [selectedDate, setSelectedDate] = useState("");
 	const [isRepeatable, setIsRepeatable] = useState(false);
 	const [frequency, setFrequency] = useState(Repeat.Daily);
@@ -42,21 +42,16 @@ export default function CreateTodo() {
 
 	const handleCreateList = () => {
 		// Handle list creation logic here
-		console.log("Creating list:", {
-			listName: listTitle,
-			selectedDate,
-			selectedDatePreset,
-			isRepeatable,
-			frequency,
+
+		const todo = new Todo({
+			title,
+			dueDate: selectedDate,
+			frequency: !isRepeatable ? Repeat.None : frequency,
+			tasks: [],
 		});
-		const todoList = new TodoList(
-			listTitle,
-			selectedDate,
-			!isRepeatable ? Repeat.None : frequency,
-			[],
-		);
-		createTodoList(todoList);
-		router.push(`/todo/${todoList.id}`);
+		createTodo(todo);
+		console.log("Created todo:", todo);
+		router.push(`/todo/${todo.id}`);
 	};
 
 	const selectFrequency = (option: Repeat) => {
@@ -103,8 +98,8 @@ export default function CreateTodo() {
 						style={styles.input}
 						placeholder="Enter list name..."
 						placeholderTextColor="#9CA3AF"
-						value={listTitle}
-						onChangeText={setListName}
+						value={title}
+						onChangeText={setTitle}
 					/>
 				</View>
 

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import {
 	ScrollView,
 	StyleSheet,
@@ -9,64 +9,67 @@ import {
 	View,
 } from "react-native";
 import { Colors } from "@/constants/Colors";
-import { Todo, type TodoList, useTodos } from "@/hooks/useTodos";
+import { Task, type Todo, useTodos } from "@/hooks/useTodos";
 
 export default function HomeScreen() {
 	const router = useRouter();
-	const { todoLists } = useTodos();
+	const { todos, getTodo, purge } = useTodos();
 	// Calculate summary statistics
-	const totalLists = todoLists.length;
-	const totalTasks = todoLists.reduce(
-		(sum, list) => sum + list.todos.length,
-		0,
-	);
-	const completedTasks = todoLists.reduce(
-		(sum, list) => sum + list.todos.filter((todo) => todo.validated > 0).length,
+	const totalLists = todos.length;
+	const totalTasks = todos.reduce((sum, list) => sum + list.tasks.length, 0);
+	const completedTasks = todos.reduce(
+		(sum, todo) => sum + todo.tasks.filter(task => task.completed).length,
 		0,
 	);
 
+	// useEffect(() => {
+	// 	purge();
+	// }, [purge]);
+
 	// Categorize lists
-	const activeLists = todoLists.filter((list) => {
+	const activeLists = todos.filter((list) => {
 		return !list.isCompleted && list.frequency === "None";
 	});
 
-	const upcomingLists = todoLists.filter((list) => {
-		const hasActiveTasks = list.todos.some((todo) => todo.validated === 0);
+	const upcomingLists = todos.filter((list) => {
+		const hasActiveTasks = list.tasks.some((todo) => !todo.completed);
 		return hasActiveTasks && list.frequency !== "None";
 	});
 
-	const repeatingLists = todoLists.filter((list) => list.frequency !== "None");
+	const repeatingLists = todos.filter((list) => list.frequency !== "None");
 
-	const completedLists = todoLists.filter((list) =>
-		list.todos.every((todo) => todo.validated > 0),
+	const completedLists = todos.filter((list) =>
+		list.tasks.every((todo) => todo.completed),
 	);
 
-	const getStatusTag = (list: TodoList) => {
-		if (list.todos.every((todo) => todo.validated > 0))
+	const getStatusTag = (list: Todo) => {
+		if (list.tasks.every((todo) => todo.completed))
 			return { text: "Completed", color: "#e0e0e0", textColor: "#333" };
 		if (list.frequency !== "None")
 			return { text: "Repeating", color: "#e0e0e0", textColor: "#333" };
 		return { text: "Active", color: Colors.tint, textColor: "#fff" };
 	};
 
-	const getProgressPercentage = (list: TodoList) => {
-		const total = list.todos.length;
-		const completed = list.todos.filter((todo) => todo.validated > 0).length;
+	const getProgressPercentage = (list: Todo) => {
+		const total = list.tasks.length;
+		const completed = list.tasks.filter((todo) => todo.completed).length;
 		return total > 0 ? Math.round((completed / total) * 100) : 0;
 	};
 
-	const renderListCard = (list: TodoList, index: number) => {
-		const status = getStatusTag(list);
-		const progress = getProgressPercentage(list);
-		const totalTasks = list.todos.length;
-		const completedTasks = list.todos.filter(
-			(todo) => todo.validated > 0,
+	const renderListCard = (todo: Todo, index: number) => {
+		const status = getStatusTag(todo);
+		const progress = getProgressPercentage(todo);
+		const totalTasks = todo.tasks.length;
+		const completedTasks = todo.tasks.filter(
+			(todo) => todo.completed,
 		).length;
 
+		console.log("renderListCard", todo.title, todo.tasks.length);
+
 		return (
-			<View key={list.id} style={styles.listCard}>
+			<View key={todo.id} style={styles.listCard}>
 				<View style={styles.cardHeader}>
-					<Text style={styles.listTitle}>{list.title}</Text>
+					<Text style={styles.listTitle}>{todo.title}</Text>
 					<View style={[styles.statusTag, { backgroundColor: status.color }]}>
 						<Text style={[styles.statusText, { color: status.textColor }]}>
 							{status.text}
@@ -81,22 +84,22 @@ export default function HomeScreen() {
 					<View style={styles.detailRow}>
 						<Ionicons name="calendar-outline" size={16} color="#666" />
 						<Text style={styles.detailText}>
-							{list.dueDate || "No due date"}
+							{todo.dueDate || "No due date"}
 						</Text>
 					</View>
-					{list.frequency !== "None" && (
+					{todo.frequency !== "None" && (
 						<View style={styles.detailRow}>
 							<Ionicons name="refresh-outline" size={16} color="#666" />
 							<Text style={styles.detailText}>
-								{list.frequency.toLowerCase()}
+								{todo.frequency.toLowerCase()}
 							</Text>
 						</View>
 					)}
-					{list.frequency !== "None" && (
+					{todo.frequency !== "None" && (
 						<View style={styles.detailRow}>
 							<Ionicons name="time-outline" size={16} color="#666" />
 							<Text style={styles.detailText}>
-								Next: {list.dueDate || "Unknown"}
+								Next: {todo.dueDate || "Unknown"}
 							</Text>
 						</View>
 					)}
@@ -117,7 +120,7 @@ export default function HomeScreen() {
 					<Text style={styles.taskCount}>{totalTasks} tasks</Text>
 					<TouchableOpacity
 						style={styles.openButton}
-						onPress={() => router.push(`/todo/${list.id}`)}
+						onPress={() => router.push(`/todo/${todo.id}`)}
 					>
 						<Text style={styles.openButtonText}>Open →</Text>
 					</TouchableOpacity>
@@ -128,11 +131,6 @@ export default function HomeScreen() {
 
 	return (
 		<ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-			{/* Header */}
-			<View style={styles.header}>
-				<Text style={styles.title}>LISTS</Text>
-			</View>
-
 			{/* Summary Cards */}
 			<View style={styles.summarySection}>
 				<View style={styles.summaryCard}>
@@ -155,7 +153,7 @@ export default function HomeScreen() {
 				onPress={() => router.push("/createTodo")}
 			>
 				<Ionicons name="add" size={24} color="#fff" />
-				<Text style={styles.createButtonText}>Create New List</Text>
+				<Text style={styles.createButtonText}>Create New Todo</Text>
 			</TouchableOpacity>
 
 			{/* Active Section */}
@@ -211,10 +209,10 @@ export default function HomeScreen() {
 			)}
 
 			{/* Empty State */}
-			{todoLists.length === 0 && (
+			{todos.length === 0 && (
 				<View style={styles.emptyState}>
 					<Ionicons name="list-outline" size={64} color="#ccc" />
-					<Text style={styles.emptyStateTitle}>No Lists Yet</Text>
+					<Text style={styles.emptyStateTitle}>No Todos Yet</Text>
 					<Text style={styles.emptyStateText}>
 						Create your first todo list to get started
 					</Text>
